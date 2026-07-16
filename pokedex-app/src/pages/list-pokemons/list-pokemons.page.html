@@ -1,0 +1,28 @@
+<ion-content [fullscreen]="true">
+  <!-- El grid ocupa el 100% en móviles y mantiene el ancho controlado en pantallas grandes -->
+  <ion-grid class="lista-movil">
+    <ion-row class="ion-align-items-center border-bottom" *ngFor="let pokemon of pokemons" (click)="goToDetail(pokemon)">
+      
+      <!-- Sprite del Pokémon: ocupa un espacio pequeño y fijo -->
+      <ion-col size="2.5" class="ion-text-center">
+        <ion-img *ngIf="pokemon.sprite" [src]="pokemon.sprite" class="poke-sprite" />
+      </ion-col>
+      
+      <!-- Nombre: toma el espacio central disponible -->
+      <ion-col size="4.5">
+        <ion-text class="pokemon-name ion-text-capitalize">{{ pokemon.name }}</ion-text>
+      </ion-col>
+      
+      <!-- Contenedor de tipos alineados a la derecha -->
+      <ion-col size="5" class="ion-text-end type-container">
+        <ion-img [src]="'assets/img/' + pokemon.type1 + '.gif'" class="type-badge-img" />
+        <ion-img *ngIf="pokemon.type2" [src]="'assets/img/' + pokemon.type2 + '.gif'" class="type-badge-img" />
+      </ion-col>
+
+    </ion-row>
+  </ion-grid>
+
+  <ion-infinite-scroll threshold="50px" (ionInfinite)="morePokemon($event)">
+    <ion-infinite-scroll-content loadingText="Cargando..." loadingSpinner="bubbles"></ion-infinite-scroll-content>
+  </ion-infinite-scroll>
+</ion-content>

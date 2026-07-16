@@ -1,0 +1,58 @@
+ion-content {
+  --background: transparent; // Respeta el fondo degradado original de tu app
+}
+
+.lista-movil {
+  width: 100%;
+  padding: 0 10px; // Pequeño margen a los lados en móviles para que no toque los bordes físicos
+  margin: 0 auto;
+
+  // Si la pantalla es más grande (tablets/PC), acota el diseño para que siga centrado
+  @media (min-width: 576px) {
+    max-width: 500px;
+    padding: 0;
+  }
+}
+
+ion-row {
+  padding: 10px 0; // Espaciado cómodo para tocar con el dedo en vertical
+  min-height: 70px;
+}
+
+.border-bottom {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+// Estilo del nombre del Pokémon optimizado para pantallas pequeñas
+.pokemon-name {
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1.05rem; // Un toque más pequeño para evitar que nombres largos hagan salto de línea
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; // Si el nombre es muy largo, añade "..." en lugar de romperse
+}
+
+// Control del Sprite del Pokémon
+.poke-sprite {
+  max-width: 50px;
+  height: auto;
+  margin: 0 auto;
+}
+
+// Contenedor de los tipos (flexbox a la derecha)
+.type-container {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px; // Espacio entre el primer y segundo tipo
+  padding-right: 5px;
+}
+
+// Tamaño de los GIFs de los tipos en formato vertical
+.type-badge-img {
+  max-width: 65px; // Reducido ligeramente para pantallas estrechas
+  height: auto;
+}

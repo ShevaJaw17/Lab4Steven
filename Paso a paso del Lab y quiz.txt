@@ -1,0 +1,352 @@
+
+
+ionic start pokedex-app
+
+Angular
+blank
+Standalone
+
+
+Se posiciona en la carpeta en VS code
+
+npm install @capacitor/preferences
+npm install @capacitor/assets --save-dev
+
+Se crea una carpeta resouces al mismo nivel que la src
+
+se agregan los iconos que se le brindan
+
+Dentro de la carpeta src se crea una carpeta pages
+
+ionic serve
+
+
+en el package se agrega lo siguiente
+    "generate-icons-android": "npx capacitor-assets generate --android",
+    "generate-icons-ios": "npx capacitor-assets generate --ios",
+    "generate-icons-pwa": "npx capacitor-assets generate --pwa"
+	
+nos posicionamos sobre la carpeta pages para crear las paginas
+
+ionic g page list-pokemons
+ionic g page detail-pokemons
+
+se quita la pagina de home 
+
+en el archivo routes se cambia las rutas y se deja la de list-pokemons
+
+se crea una carpeta al nivel del src llamada services
+
+se posiciona la terminal en dicha carpeta para crear el archivo del servicio
+
+ionic g s pokemons
+
+en el archivo de routes al detail-pokemons se le va a agregar un id como parametro 
+path: 'detail-pokemons/:id'
+
+entramos a la siguiente pagina
+https://pokeapi.co/
+
+se van a escoger las
+habilidades
+altura
+peso
+id
+sprites que son imagenes
+stat que esta la vida, ataque entre otros
+
+
+vamos a crear el modelo de pokemon
+
+se va a crear una carpeta llamada models y dentro de la carpeta se crea dos archivos ts 
+pokemon.model.ts
+stat.model.ts
+
+
+al archivo se le agrega lo siguiente
+export interface IPokemon {
+    id: number;
+    name: string;
+    type1: string;
+    type2?: string;
+    sprite: string;
+    height: number;
+    weight: number;
+    abilities: string[];
+    hiddenAbility?: string;
+    stats: IStat[]
+}
+
+
+export interface IStat {
+    base_stat: number;
+    name: string;
+}
+
+
+Habilitar CapacitorHttp
+En el fichero capacitor.config agregar
+ plugins: {
+    CapacitorHttp: {
+      enabled: true
+    }
+  }
+  
+  
+Preparar el servicio de pokemon
+
+se debe crear una variable URL_BASE que va a contener el url del api y una para contener el siguiente url
+
+private readonly URL_BASE = 'https://pokeapi.co/api/v2/pokemon';  //comilla simple
+private nextUrl = `${this.URL_BASE}?limit=20&offset=0`            //comilla apóstrofe
+
+se tiene que realizar una petición para que el url nos devuelda datos
+
+con el siguiente código 
+
+getPokemons(){
+
+    // Comprobamos si hay una siguiente url
+    if(this.nextUrl){
+
+      
+      const options = {
+        url: this.nextUrl,
+        params: {}
+      }
+
+      // Hacemos una peticion
+      return CapacitorHttp.get(options).then( async (response: HttpResponse) => {
+
+        console.log(response);
+        const pokemons: IPokemon[] = [];
+        
+        // Datos de la respuesta
+        if(response.data){
+
+          // Resultados
+          const results = response.data.results;
+          // Actualizamos la URL siguiente
+          this.nextUrl = response.data.next;
+
+          // Guardamos todas las promesas de las pokemons
+          const promises: Promise<HttpResponse>[] = [];
+
+          // Obtenemos cada una de las promesas
+          for (const result of results) {
+            const urlPokemon = result.url;
+            const optionsPokemon = {
+              url: urlPokemon,
+              params: {}
+            }
+            promises.push(CapacitorHttp.get(optionsPokemon))
+          }
+
+          // Ejecutamos y procesamos todas las promesas
+          await Promise.all(promises).then( (responses: HttpResponse[]) => {
+
+            console.log(responses);
+            for (const response of responses) {
+              // Procesamos un pokemon
+              const pokemon = this.processPokemon(response.data);
+              pokemons.push(pokemon);
+            }
+            
+
+          })
+
+        }
+
+        return pokemons;
+
+      })
+
+    }
+    return null;
+  }
+
+  /**
+   * Obtenemos un pokemon
+   * @param id 
+   * @returns 
+   */
+  getPokemon(id: number){
+    const options = {
+      url: `${this.URL_BASE}/${id}`,
+      params: {}
+    }
+    // Hacemos una peticion get
+    return CapacitorHttp.get(options).then( (response: HttpResponse) => this.processPokemon(response.data))
+  }
+  
+ pregunta para quiz:
+  crear la función processPokemon que lo que debe hacer es: procesar los datos de la PokeApi a un nuestro modelo Pokemon
+  tanto el weight como el height se debe dividir en 10
+  
+
+nos vamos a la pagina list-pokemons
+
+referencias 
+https://ionicframework.com/docs/api/infinite-scroll
+ https://ionicframework.com/docs/api/loading
+
+quitamos el implements OnInit y su función
+
+se crea uan variable del servicio pokemonservice
+
+ private pokemonService: PokemonService = inject(PokemonService);
+  private loadingController: LoadingController = inject(LoadingController);  //se crea para mostrar el cargando ver https://ionicframework.com/docs/api/loading
+  private router = inject(Router)
+
+  // pokemons a mostrar
+  public pokemons: IPokemon[] = [];
+  
+  //realiza el llamado para traer más pokemones de la lista
+  ionViewWillEnter() {
+    this.morePokemon();
+  }
+
+  /**
+   * Pedimos y recogemos mas pokemons, por eso se crea el metodo de forma asincrona, 
+   * @param event Evento de scroll
+   */
+  async morePokemon(event?: InfiniteScrollCustomEvent){
+
+    // Obtengo la promesa
+    const promisePokemons = this.pokemonService.getPokemons();
+
+    // si hay mas pokemons, ejecuto la promesa
+    if(promisePokemons){
+
+      let loading: any;
+      if(!event){
+        // Muestro el mensaje de carga
+        loading = await this.loadingController.create({
+          message: 'Cargando...'
+        });
+        loading.present();
+      }
+    
+      promisePokemons.then( (pokemons: IPokemon[]) => {
+        console.log(pokemons);
+        this.pokemons = this.pokemons.concat(pokemons);
+      }).catch(error => {
+        console.error(error);
+      }).finally(() => {
+        // Cerramos el mensaje de carga y completamos el scroll
+        loading?.dismiss();
+        event?.target.complete();
+      })
+
+    }else{
+      event?.target.complete();
+    }
+
+  }
+ 
+ 
+ //Se llama la pantalla de detalle con el pokemon seleccionado
+  goToDetail(pokemon: IPokemon){
+    this.router.navigate(['detail-pokemon', pokemon.id])
+  }
+
+
+ver referencia https://ionicframework.com/docs/api/grid#basic-usage
+
+en el html se debe agregar lo siguiente 
+
+<ion-content [fullscreen]="true">
+
+  <ion-grid>
+    <!-- Recorremos los pokemon -->
+    @for(pokemon of pokemons; track pokemon.id){
+      <ion-row class="ion-align-items-center border-bottom" (click)="goToDetail(pokemon)">
+        <!-- Imagen del pokemon -->
+        <ion-col size="3">
+          @if(pokemon.sprite){
+            <ion-img [src]="pokemon.sprite" />
+          }
+        </ion-col>
+        <!-- Nombre del pokemon -->
+        <ion-col size="4">
+          <ion-text class="ion-text-capitalize">{{pokemon.name}}</ion-text>
+        </ion-col>
+        <!-- Tipo 1 del pokemon -->
+        <ion-col size="2">
+          <ion-img [src]="'assets/img/' + pokemon.type1 + '.gif'" />
+        </ion-col>
+        <!-- Tipo 2 del pokemon (si tiene) -->
+        <ion-col size="2">
+          @if(pokemon.type2){
+            <ion-img [src]="'assets/img/' + pokemon.type2 + '.gif'" />
+          }
+        </ion-col>
+      </ion-row>
+    }
+  </ion-grid>
+
+  <!-- scroll infinito -->
+  <ion-infinite-scroll threshold="50px" (ionInfinite)="morePokemon($event)">
+    <ion-infinite-scroll-content 
+      loadingText="Cargando..." 
+      loadingSpinner="bubbles" />
+  </ion-infinite-scroll>
+  
+</ion-content>
+
+para que no le de problemas en el ts de la list-pokemons
+se deben de agregar lo siguiente imports
+  imports: [
+    IonContent, 
+    IonGrid,
+    IonRow,
+    IonCol,
+    IonImg,
+    IonText,
+    IonInfiniteScroll,
+    IonInfiniteScrollContent
+  ]
+
+en el archivo scss agregar 
+.border-bottom {
+    border-bottom: 1px solid #000;
+}
+
+
+se debe de agregar en la carpeta assets una carpeta con el nombre img y agregar las imagenes que les voy a brindar
+
+
+Cambiar el estilo de las listas
+en el archivo global.scss
+agregar 
+ion-text {
+    color: white;
+    font-size: 1.0rem;
+}
+
+ion-content {
+--background: #575d61;
+--background: linear-gradient(90deg, rgba(87, 93, 97, 1) 0%, rgba(87, 199, 133, 1) 50%, rgba(237, 221, 83, 1) 100%);
+}
+
+pero cambiarlo a su gusto para el fondo se puede apoyar con 
+https://cssgradient.io/
+
+
+parte del quiz es cargar los detalles de cada pokemon cuando se selecciona
+ 
+ como ayuda deberan de usar 
+ 
+   // ID que viene de la url para capturar el id del pokemon a consultar
+  @Input() id!: number;   
+  
+  
+ 
+ 
+ionic capacitor build android
+npm run generate-icons-android
+
+en el archivo gradle.properties Agregar lo siguiente
+android.overridePathCheck=true
+
+ Parte de la evaluación es generar el instalador en el celular, crear el .zip de la aplicación y enviarla por teams.
